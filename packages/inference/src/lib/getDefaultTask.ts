@@ -50,10 +50,14 @@ export async function getDefaultTask(
 		}
 
 		cachedTask = { task: modelTask, date: new Date() };
-		taskCache.set(key, { task: modelTask, date: new Date() });
+		taskCache.set(key, cachedTask);
 
 		if (taskCache.size > MAX_CACHE_ITEMS) {
-			taskCache.delete(taskCache.keys().next().value);
+			// Evict the oldest entry (first inserted key)
+			const oldestKey = taskCache.keys().next().value;
+			if (oldestKey !== undefined) {
+				taskCache.delete(oldestKey);
+			}
 		}
 	}
 

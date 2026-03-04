@@ -49,9 +49,6 @@ export class InferenceClient {
 
 export class InferenceClientEndpoint {
 	constructor(endpointUrl: string, accessToken = "", defaultOptions: Options = {}) {
-		accessToken;
-		defaultOptions;
-
 		for (const [name, fn] of Object.entries(tasks)) {
 			Object.defineProperty(this, name, {
 				enumerable: false,

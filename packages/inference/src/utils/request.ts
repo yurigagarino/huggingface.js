@@ -12,6 +12,8 @@ export interface ResponseWrapper<T> {
 	};
 }
 
+const MAX_503_RETRIES = 3;
+
 /**
  * Primitive to make custom calls to the inference provider
  */
@@ -23,6 +25,8 @@ export async function innerRequest<T>(
 		task?: InferenceTask;
 		/** Is chat completion compatible */
 		chatCompletion?: boolean;
+		/** Internal: current retry count for 503 errors */
+		_retryCount?: number;
 	}
 ): Promise<ResponseWrapper<T>> {
 	const { url, info } = await makeRequestOptions(args, providerHelper, options);
@@ -31,7 +35,11 @@ export async function innerRequest<T>(
 	const requestContext: ResponseWrapper<T>["requestContext"] = { url, info };
 
 	if (options?.retry_on_error !== false && response.status === 503) {
-		return innerRequest(args, providerHelper, options);
+		const retryCount = options?._retryCount ?? 0;
+		if (retryCount < MAX_503_RETRIES) {
+			return innerRequest(args, providerHelper, { ...options, _retryCount: retryCount + 1 });
+		}
+		throw new Error(`Service unavailable after ${MAX_503_RETRIES} retries.`);
 	}
 
 	if (!response.ok) {
@@ -49,8 +57,8 @@ export async function innerRequest<T>(
 				throw new Error(output);
 			}
 		}
-		const message = contentType?.startsWith("text/plain;") ? await response.text() : undefined;
-		throw new Error(message ?? "An error occurred while fetching the blob");
+		const message = contentType?.startsWith("text/plain") ? await response.text() : undefined;
+		throw new Error(message ?? `Server returned HTTP ${response.status}: ${response.statusText}`);
 	}
 
 	if (response.headers.get("Content-Type")?.startsWith("application/json")) {
@@ -73,13 +81,19 @@ export async function* innerStreamingRequest<T>(
 		task?: InferenceTask;
 		/** Is chat completion compatible */
 		chatCompletion?: boolean;
+		/** Internal: current retry count for 503 errors */
+		_retryCount?: number;
 	}
 ): AsyncGenerator<T> {
 	const { url, info } = await makeRequestOptions({ ...args, stream: true }, providerHelper, options);
 	const response = await (options?.fetch ?? fetch)(url, info);
 
 	if (options?.retry_on_error !== false && response.status === 503) {
-		return yield* innerStreamingRequest(args, providerHelper, options);
+		const retryCount = options?._retryCount ?? 0;
+		if (retryCount < MAX_503_RETRIES) {
+			return yield* innerStreamingRequest(args, providerHelper, { ...options, _retryCount: retryCount + 1 });
+		}
+		throw new Error(`Service unavailable after ${MAX_503_RETRIES} retries.`);
 	}
 	if (!response.ok) {
 		if (response.headers.get("Content-Type")?.startsWith("application/json")) {

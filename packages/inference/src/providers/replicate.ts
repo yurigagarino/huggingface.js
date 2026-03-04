@@ -35,6 +35,7 @@ abstract class ReplicateTask extends TaskProviderHelper {
 		}
 		return `v1/models/${params.model}/predictions`;
 	}
+
 	preparePayload(params: BodyParams): Record<string, unknown> {
 		return {
 			input: {
@@ -45,20 +46,13 @@ abstract class ReplicateTask extends TaskProviderHelper {
 			version: params.model.includes(":") ? params.model.split(":")[1] : undefined,
 		};
 	}
+
 	override prepareHeaders(params: HeaderParams, binary: boolean): Record<string, string> {
 		const headers: Record<string, string> = { Authorization: `Bearer ${params.accessToken}`, Prefer: "wait" };
 		if (!binary) {
 			headers["Content-Type"] = "application/json";
 		}
 		return headers;
-	}
-
-	override makeUrl(params: UrlParams): string {
-		const baseUrl = this.makeBaseUrl(params);
-		if (params.model.includes(":")) {
-			return `${baseUrl}/v1/predictions`;
-		}
-		return `${baseUrl}/v1/models/${params.model}/predictions`;
 	}
 }
 

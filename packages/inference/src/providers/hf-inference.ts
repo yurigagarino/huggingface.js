@@ -470,7 +470,7 @@ export class HFInferenceTableQuestionAnsweringTask extends HFInferenceTask imple
 	}
 	override async getResponse(response: TableQuestionAnsweringOutput): Promise<TableQuestionAnsweringOutput[number]> {
 		if (
-			Array.isArray(response) && Array.isArray(response)
+			Array.isArray(response)
 				? response.every((elem) => HFInferenceTableQuestionAnsweringTask.validate(elem))
 				: HFInferenceTableQuestionAnsweringTask.validate(response)
 		) {
